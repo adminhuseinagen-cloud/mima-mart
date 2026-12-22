@@ -88,8 +88,21 @@ try {
       for(let p=0;p<Math.floor(length/.42);p++) {
         const px=x-length/2+.28+p*.42;
         const h=.28+(p%3)*.07;
-        box(.26,h,.34,productMats[(p+level)%productMats.length],px,y+.08+h/2,z-.02);
-        if(p%4===0) box(.08,.08,.35,gold,px,y+.08+h+.02,z-.02,false);
+        const pm=productMats[(p+level)%productMats.length];
+        if((p+level)%3===0){
+          const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,h,16),pm);
+          bottle.position.set(px,y+.08+h/2,z-.02);bottle.castShadow=true;scene.add(bottle);
+          const neck=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.09,12),gold);
+          neck.position.set(px,y+.08+h+.045,z-.02);scene.add(neck);
+        } else if((p+level)%3===1){
+          const pouch=new THREE.Mesh(new THREE.CapsuleGeometry(.12,h*.38,4,10),pm);
+          pouch.scale.z=.72;pouch.position.set(px,y+.08+h/2,z-.02);pouch.castShadow=true;scene.add(pouch);
+        } else {
+          const carton=new THREE.Mesh(new THREE.BoxGeometry(.23,h,.27),pm);
+          carton.position.set(px,y+.08+h/2,z-.02);carton.castShadow=true;scene.add(carton);
+          const top=new THREE.Mesh(new THREE.ConeGeometry(.16,.12,4),pm);
+          top.rotation.y=Math.PI/4;top.position.set(px,y+.08+h+.06,z-.02);scene.add(top);
+        }
       }
     }
     // Shelf end caps
@@ -158,43 +171,65 @@ try {
   }
 
 
-  // Player avatar: generic stylized-realistic female character built from 3D meshes.
+
+  // MIMA: detailed semi-realistic 3D avatar with face, layered hair and articulated limbs.
   const player = new THREE.Group();
   scene.add(player);
   player.position.set(0, 0, 8.2);
-  const skin = mat('#d9a47f', .9);
-  const hair = mat('#33251f', .9);
-  const outfit = mat('#b66c83', .78);
-  const pants = mat('#394b58', .9);
-  const shoes = mat('#eee7dc', .75);
-  const face = new THREE.Group();
+  const skin = mat('#d9a47f', .78);
+  const hair = mat('#30231f', .62);
+  const outfit = mat('#b86e86', .68);
+  const outfitLight = mat('#e9c6cf', .72);
+  const pants = mat('#354b59', .78);
+  const shoes = mat('#eee9df', .48);
+  const dark = mat('#382b29', .5);
+  const eyeWhite = mat('#fff8ee', .35);
+  const iris = mat('#49352d', .32);
+  const lip = mat('#9b565b', .55);
   function part(geometry, material, x,y,z, parent=player) {
     const m = new THREE.Mesh(geometry, material);
     m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
   }
-  // torso, waist and legs
-  part(new THREE.CapsuleGeometry(.34,.62,5,10), outfit, 0,1.43,0);
-  part(new THREE.SphereGeometry(.3,16,12), skin, 0,1.93,0);
-  part(new THREE.CapsuleGeometry(.17,.58,4,8), pants, -.17,.65,0);
-  part(new THREE.CapsuleGeometry(.17,.58,4,8), pants, .17,.65,0);
-  part(new THREE.BoxGeometry(.27,.13,.42), shoes, -.17,.12,.08);
-  part(new THREE.BoxGeometry(.27,.13,.42), shoes, .17,.12,.08);
-  // arms
-  const leftArm=part(new THREE.CapsuleGeometry(.105,.55,4,8), outfit, -.43,1.42,0);
-  const rightArm=part(new THREE.CapsuleGeometry(.105,.55,4,8), outfit, .43,1.42,0);
-  leftArm.rotation.z=-.13; rightArm.rotation.z=.13;
-  // neck, head, hair and simple face details
-  part(new THREE.CylinderGeometry(.105,.12,.2,12), skin, 0,2.08,0);
-  const head=part(new THREE.SphereGeometry(.29,20,16), skin, 0,2.38,0);
-  const hairCap=part(new THREE.SphereGeometry(.305,20,14,0,Math.PI*2,0,Math.PI*.65), hair, 0,2.43,-.035);
-  part(new THREE.SphereGeometry(.12,14,10), hair, 0,2.22,-.19);
-  // ears
-  part(new THREE.SphereGeometry(.055,10,8), skin, -.29,2.36,0);
-  part(new THREE.SphereGeometry(.055,10,8), skin, .29,2.36,0);
-  // small hair side locks
-  part(new THREE.CapsuleGeometry(.07,.35,4,8), hair, -.25,2.22,-.02);
-  part(new THREE.CapsuleGeometry(.07,.35,4,8), hair, .25,2.22,-.02);
-
+  // legs and shoes
+  const leftLeg = part(new THREE.CapsuleGeometry(.145,.58,6,12), pants, -.17,.63,0);
+  const rightLeg = part(new THREE.CapsuleGeometry(.145,.58,6,12), pants, .17,.63,0);
+  part(new THREE.SphereGeometry(.17,16,12), shoes, -.17,.16,-.035).scale.set(1,.58,1.45);
+  part(new THREE.SphereGeometry(.17,16,12), shoes, .17,.16,-.035).scale.set(1,.58,1.45);
+  // torso, collar and waist
+  const torso=part(new THREE.CapsuleGeometry(.31,.57,8,16), outfit, 0,1.42,0);
+  part(new THREE.SphereGeometry(.18,16,12), outfitLight, 0,1.79,-.035).scale.set(1,.48,.55);
+  part(new THREE.CylinderGeometry(.24,.26,.16,18), pants, 0,1.02,0);
+  // arms with sleeves and hands
+  const leftArm=part(new THREE.CapsuleGeometry(.105,.52,6,12), outfit, -.39,1.42,0);
+  const rightArm=part(new THREE.CapsuleGeometry(.105,.52,6,12), outfit, .39,1.42,0);
+  const leftHand=part(new THREE.SphereGeometry(.105,14,12), skin, -.42,1.08,-.005);
+  const rightHand=part(new THREE.SphereGeometry(.105,14,12), skin, .42,1.08,-.005);
+  // neck and head
+  part(new THREE.CylinderGeometry(.095,.11,.22,16), skin, 0,1.96,0);
+  const head=part(new THREE.SphereGeometry(.3,32,24), skin, 0,2.27,0);
+  head.scale.set(.91,1.12,.9);
+  // hair cap and back volume
+  const hairCap=part(new THREE.SphereGeometry(.315,32,20,0,Math.PI*2,0,Math.PI*.62), hair, 0,2.34,-.025);
+  part(new THREE.SphereGeometry(.29,24,18), hair, 0,2.18,.13).scale.set(1.02,1.1,.82);
+  for(const s of [-1,1]){
+    const lock=part(new THREE.CapsuleGeometry(.075,.48,6,12),hair,s*.245,2.12,.015);
+    lock.rotation.z=s*.08;
+    part(new THREE.SphereGeometry(.052,12,10),skin,s*.285,2.25,-.015);
+    // eyes, brows and cheeks on the front (-Z)
+    part(new THREE.SphereGeometry(.045,16,12),eyeWhite,s*.105,2.29,-.253).scale.set(1,.75,.35);
+    part(new THREE.SphereGeometry(.022,14,10),iris,s*.105,2.29,-.271).scale.set(1,1,.5);
+    part(new THREE.SphereGeometry(.012,10,8),dark,s*.105,2.29,-.281);
+    const brow=part(new THREE.CapsuleGeometry(.018,.075,3,8),dark,s*.105,2.365,-.255);
+    brow.rotation.z=s*.12;
+    part(new THREE.SphereGeometry(.052,14,10),mat('#d58d83',.85),s*.18,2.17,-.225).scale.set(1,.55,.25);
+  }
+  part(new THREE.SphereGeometry(.035,12,10),skin,0,2.22,-.285).scale.set(.7,1,.6);
+  part(new THREE.CapsuleGeometry(.018,.055,3,8),lip,0,2.14,-.263).rotation.z=Math.PI/2;
+  // small hair fringe
+  for(let i=-1;i<=1;i++){
+    const fringe=part(new THREE.SphereGeometry(.095,16,12),hair,i*.12,2.48,-.12);
+    fringe.scale.set(1.25,.55,.75);
+  }
   // Invisible collision bounds around major shelf runs, walls and checkout.
   const blockers = [
     {x:0,z:-6.7,hx:14.5,hz:.78}, {x:0,z:-1.2,hx:14.5,hz:.78},
@@ -235,27 +270,89 @@ try {
 
   const desiredCamera=new THREE.Vector3();
 
-  // Stage 3: collectible products, cart, checkout and friendly NPCs.
+
+  // Stage 4: branded products with varied realistic package silhouettes and printed labels.
   const cart = [];
   const catalog = [
-    {name:'Biskuit Senyum',price:8500,color:'#e5b84f',x:-10.0,z:5.5},
-    {name:'Susu Mima',price:12000,color:'#6ca6c5',x:-6.0,z:4.5},
-    {name:'Mi Instan Bahagia',price:3500,color:'#d96e50',x:-2.5,z:5.3},
-    {name:'Cokelat Mood Booster',price:15000,color:'#8a5b46',x:3.0,z:5.2},
-    {name:'Jus Anti Manyun',price:9500,color:'#77a66c',x:6.2,z:3.8}
+    {name:'Biskuit Penghilang Manyun',brand:'HAPPY CRUNCH',detail:'BUTTER COOKIES',price:8500,color:'#e8b84f',accent:'#9a4e2b',kind:'box',x:-10.0,z:5.5},
+    {name:'Susu Anti Ngambek',brand:'MIMA FRESH',detail:'FULL CREAM MILK',price:12000,color:'#8bc6df',accent:'#f8f3df',kind:'carton',x:-6.0,z:4.5},
+    {name:'Mi Instan Kesabaran',brand:'MI GOKIL',detail:'AYAM SPESIAL',price:3500,color:'#e56e43',accent:'#f5d16d',kind:'noodle',x:-2.5,z:5.3},
+    {name:'Cokelat Peluluh Hati',brand:'SWEET MOOD',detail:'DARK CHOCOLATE',price:15000,color:'#704536',accent:'#e8c18a',kind:'chocolate',x:3.0,z:5.2},
+    {name:'Jus Penambah Kesabaran',brand:'FRESH DAY',detail:'MANGO JUICE',price:9500,color:'#e7a33c',accent:'#f7e4b4',kind:'bottle',x:6.2,z:3.8}
   ];
-  const productObjects = [];
-  const productMaterials = catalog.map(item => mat(item.color,.55));
-  catalog.forEach((item,index)=>{
-    const group=new THREE.Group();
-    const body=new THREE.Mesh(new THREE.BoxGeometry(.48,.62,.38),productMaterials[index]);
-    body.position.y=.42; body.castShadow=true; group.add(body);
-    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.09,12),gold);
-    cap.position.set(0,.78,0); group.add(cap);
-    group.position.set(item.x,.04,item.z);
-    scene.add(group);
-    productObjects.push({group,item,taken:false});
-  });
+  function packageLabel(brand, detail, color, accent, kind) {
+    const canvasLabel=document.createElement('canvas');
+    canvasLabel.width=512; canvasLabel.height=700;
+    const c=canvasLabel.getContext('2d');
+    c.fillStyle=color; c.fillRect(0,0,512,700);
+    c.fillStyle='rgba(255,255,255,.16)'; c.fillRect(18,18,476,664);
+    c.strokeStyle=accent; c.lineWidth=12; c.strokeRect(24,24,464,652);
+    c.fillStyle=accent; c.fillRect(32,45,448,105);
+    c.fillStyle='#fffaf0'; c.textAlign='center'; c.font='bold 48px Arial';
+    c.fillText(brand,256,112);
+    c.fillStyle=accent; c.font='bold 29px Arial'; c.fillText(detail,256,195);
+    // simple food illustration built into the printed label
+    c.fillStyle='rgba(255,255,255,.88)'; c.beginPath(); c.ellipse(256,390,142,122,0,0,Math.PI*2); c.fill();
+    c.fillStyle=color; c.beginPath(); c.ellipse(256,390,112,91,0,0,Math.PI*2); c.fill();
+    c.fillStyle=accent;
+    if(kind==='bottle'){
+      c.beginPath(); c.arc(256,385,70,0,Math.PI*2); c.fill();
+      c.fillStyle='#fff3d1'; c.beginPath(); c.arc(256,385,44,0,Math.PI*2); c.fill();
+      c.fillStyle=accent; c.beginPath(); c.arc(285,360,15,0,Math.PI*2); c.fill();
+    } else {
+      for(let i=0;i<5;i++){c.beginPath();c.arc(205+i*25,380+(i%2)*28,23,0,Math.PI*2);c.fill();}
+    }
+    c.fillStyle=accent; c.font='bold 26px Arial'; c.fillText('SPECIAL EDITION',256,565);
+    c.fillStyle='#fffaf0'; c.font='bold 22px Arial'; c.fillText('MIMA MART COLLECTION',256,620);
+    const tex=new THREE.CanvasTexture(canvasLabel); tex.colorSpace=THREE.SRGBColorSpace;
+    return tex;
+  }
+  const productObjects=[];
+  function addProduct(item){
+    const g=new THREE.Group();
+    const baseMat=new THREE.MeshPhysicalMaterial({color:item.color,roughness:item.kind==='bottle'?.22:.42,metalness:item.kind==='chocolate'?.18:0,clearcoat:.45,clearcoatRoughness:.25});
+    const accentMat=new THREE.MeshStandardMaterial({color:item.accent,roughness:.38});
+    let w=.58,h=.82,d=.34;
+    if(item.kind==='carton'){
+      w=.58;h=.9;d=.42;
+      const body=new THREE.Mesh(new THREE.BoxGeometry(w,h-.12,d),baseMat); body.position.y=h/2-.06;g.add(body);
+      const roof=new THREE.Mesh(new THREE.ConeGeometry(.42,.28,4),baseMat); roof.rotation.y=Math.PI/4;roof.position.y=h-.02;g.add(roof);
+      const cap=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.09,20),accentMat);cap.position.set(.12,h+.16,0);g.add(cap);
+    } else if(item.kind==='bottle'){
+      w=.42;h=.92;d=.42;
+      const liquid=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.62,32),baseMat);liquid.position.y=.39;g.add(liquid);
+      const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.2,24,16),baseMat);shoulder.scale.set(1,.55,1);shoulder.position.y=.72;g.add(shoulder);
+      const neck=new THREE.Mesh(new THREE.CylinderGeometry(.095,.12,.18,24),baseMat);neck.position.y=.84;g.add(neck);
+      const cap=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.1,24),accentMat);cap.position.y=.98;g.add(cap);
+    } else if(item.kind==='noodle'){
+      w=.72;h=.66;d=.16;
+      const pouch=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),baseMat);pouch.position.y=.39;g.add(pouch);
+      for(const yy of [.08,.7]){const seam=new THREE.Mesh(new THREE.BoxGeometry(w+.025,.055,d+.025),accentMat);seam.position.y=yy;g.add(seam);}
+      for(let j=-2;j<=2;j++){const fold=new THREE.Mesh(new THREE.BoxGeometry(.025,.7,.025),accentMat);fold.position.set(j*.13,.39,.095);g.add(fold);}
+    } else if(item.kind==='chocolate'){
+      w=.7;h=.48;d=.2;
+      const bar=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),baseMat);bar.position.y=.32;g.add(bar);
+      for(let x=-1;x<=1;x++)for(let y=0;y<2;y++){
+        const tile=new THREE.Mesh(new THREE.BoxGeometry(.19,.16,.035),accentMat);tile.position.set(x*.2,.25+y*.17,.12);g.add(tile);
+      }
+    } else {
+      w=.6;h=.72;d=.3;
+      const pack=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.32,6,16),baseMat);pack.scale.set(1,.9,.62);pack.position.y=.38;g.add(pack);
+      const seal=new THREE.Mesh(new THREE.BoxGeometry(.56,.07,.32),accentMat);seal.position.y=.75;g.add(seal);
+    }
+    // Printed front label plane faces the entrance/player.
+    const texture=packageLabel(item.brand,item.detail,item.color,item.accent,item.kind);
+    const labelMat=new THREE.MeshBasicMaterial({map:texture,transparent:false});
+    const label=new THREE.Mesh(new THREE.PlaneGeometry(w*.88,h*.76),labelMat);
+    label.position.set(0,h*.48,d*.52+.012);g.add(label);
+    // Small display plinth and soft shadow
+    const plinth=new THREE.Mesh(new THREE.CylinderGeometry(.42,.45,.09,32),mat('#d5d1c4',.65));
+    plinth.position.y=.045;g.add(plinth);
+    g.position.set(item.x,.02,item.z);
+    g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    scene.add(g);productObjects.push({group:g,item,taken:false});
+  }
+  catalog.forEach(addProduct);
 
   // A small push-cart that follows Mima.
   const cartGroup=new THREE.Group();
@@ -340,20 +437,33 @@ try {
     if(e.key.toLowerCase()==='e' && !e.repeat){e.preventDefault();interact();}
   });
 
-  // Two simple animated shoppers wandering in the open entrance area.
+
+  // Realistic-looking shoppers: varied outfits, hair, faces, arms and walking motion.
   const shoppers=[];
-  for(let i=0;i<2;i++){
+  function makeShopper(index){
     const npc=new THREE.Group();
-    const shirt=mat(i?'#6f8eae':'#d18b62');
-    const body=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.55,4,8),shirt);
-    body.position.y=1.1; npc.add(body);
-    const faceNpc=new THREE.Mesh(new THREE.SphereGeometry(.22,14,12),skin);
-    faceNpc.position.y=1.72; npc.add(faceNpc);
-    const hairNpc=new THREE.Mesh(new THREE.SphereGeometry(.23,14,10),hair);
-    hairNpc.position.set(0,1.78,-.025); npc.add(hairNpc);
-    npc.position.set(-5+i*3,0,8.8-i*.8); scene.add(npc);
-    shoppers.push({group:npc,phase:i*2.4,originX:-5+i*3});
+    const npcSkin=mat(index===0?'#b97e5f':'#e0ad8c',.78);
+    const npcHair=mat(index===0?'#211b19':'#59402d',.62);
+    const shirt=mat(index===0?'#6c91a7':'#c17b69',.7);
+    const trousers=mat(index===0?'#303d4a':'#514a60',.82);
+    const shoe=mat('#e8e2d8',.55);
+    const eyeMat=mat('#382a25',.35);
+    const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.48,7,14),shirt);torso.position.y=1.12;npc.add(torso);
+    const headNpc=new THREE.Mesh(new THREE.SphereGeometry(.235,24,18),npcSkin);headNpc.scale.set(.9,1.12,.9);headNpc.position.y=1.72;npc.add(headNpc);
+    const capNpc=new THREE.Mesh(new THREE.SphereGeometry(.245,24,16,0,Math.PI*2,0,Math.PI*.62),npcHair);capNpc.position.set(0,1.79,-.015);npc.add(capNpc);
+    const backHair=new THREE.Mesh(new THREE.SphereGeometry(.23,20,14),npcHair);backHair.scale.set(1,1.15,.7);backHair.position.set(0,1.67,.1);npc.add(backHair);
+    for(const s of [-1,1]){
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,12,10),eyeMat);eye.position.set(s*.085,1.73,-.208);npc.add(eye);
+      const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.43,5,10),shirt);arm.position.set(s*.32,1.12,0);arm.rotation.z=s*.12;npc.add(arm);
+      const hand=new THREE.Mesh(new THREE.SphereGeometry(.07,12,10),npcSkin);hand.position.set(s*.34,.84,0);npc.add(hand);
+      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.11,.48,5,10),trousers);leg.position.set(s*.13,.53,0);npc.add(leg);
+      const foot=new THREE.Mesh(new THREE.BoxGeometry(.2,.12,.34),shoe);foot.position.set(s*.13,.13,-.04);npc.add(foot);
+    }
+    npc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    npc.position.set(-5+index*3,0,8.8-index*.8);scene.add(npc);
+    return {group:npc,phase:index*2.4,originX:-5+index*3,legs:npc.children.filter(o=>o.geometry?.type==='CapsuleGeometry'&&o.position.y===.53)};
   }
+  shoppers.push(makeShopper(0),makeShopper(1),makeShopper(2));
 
   loading.style.display='none';
   function animate(now=performance.now()) {
@@ -391,6 +501,7 @@ try {
       npc.group.position.x=npc.originX+Math.sin(npc.phase)*1.15;
       npc.group.position.z=8.6+Math.cos(npc.phase*.8)*.35;
       npc.group.rotation.y=Math.sin(npc.phase)*.25;
+      npc.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(npc.phase*3+j*Math.PI)*.22;});
     });
     renderer.render(scene,camera);
   }
