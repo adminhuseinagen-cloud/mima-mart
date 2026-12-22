@@ -193,6 +193,11 @@ try {
   // legs and shoes
   const leftLeg = part(new THREE.CapsuleGeometry(.145,.58,6,12), pants, -.17,.63,0);
   const rightLeg = part(new THREE.CapsuleGeometry(.145,.58,6,12), pants, .17,.63,0);
+  const playerHeadGroup = new THREE.Group();
+  playerHeadGroup.position.set(0,2.27,0);
+  player.add(playerHeadGroup);
+  const headParts = player.children.filter(o => o.position.y >= 2.1);
+  headParts.forEach(o => { player.remove(o); playerHeadGroup.add(o); o.position.y -= 2.27; });
   part(new THREE.SphereGeometry(.17,16,12), shoes, -.17,.16,-.035).scale.set(1,.58,1.45);
   part(new THREE.SphereGeometry(.17,16,12), shoes, .17,.16,-.035).scale.set(1,.58,1.45);
   // torso, collar and waist
@@ -280,7 +285,7 @@ try {
     {name:'Cokelat Peluluh Hati',brand:'SWEET MOOD',detail:'DARK CHOCOLATE',price:15000,color:'#704536',accent:'#e8c18a',kind:'chocolate',x:3.0,z:5.2},
     {name:'Jus Penambah Kesabaran',brand:'FRESH DAY',detail:'MANGO JUICE',price:9500,color:'#e7a33c',accent:'#f7e4b4',kind:'bottle',x:6.2,z:3.8}
   ];
-  function packageLabel(brand, detail, color, accent, kind) {
+  function packageLabel(brand, detail, color, accent, kind, productName) {
     const canvasLabel=document.createElement('canvas');
     canvasLabel.width=512; canvasLabel.height=700;
     const c=canvasLabel.getContext('2d');
@@ -291,6 +296,7 @@ try {
     c.fillStyle='#fffaf0'; c.textAlign='center'; c.font='bold 48px Arial';
     c.fillText(brand,256,112);
     c.fillStyle=accent; c.font='bold 29px Arial'; c.fillText(detail,256,195);
+    c.fillStyle='#2b2925'; c.font='bold 25px Arial'; c.fillText(productName.toUpperCase(),256,245,{maxWidth:450});
     // simple food illustration built into the printed label
     c.fillStyle='rgba(255,255,255,.88)'; c.beginPath(); c.ellipse(256,390,142,122,0,0,Math.PI*2); c.fill();
     c.fillStyle=color; c.beginPath(); c.ellipse(256,390,112,91,0,0,Math.PI*2); c.fill();
@@ -341,7 +347,7 @@ try {
       const seal=new THREE.Mesh(new THREE.BoxGeometry(.56,.07,.32),accentMat);seal.position.y=.75;g.add(seal);
     }
     // Printed front label plane faces the entrance/player.
-    const texture=packageLabel(item.brand,item.detail,item.color,item.accent,item.kind);
+    const texture=packageLabel(item.brand,item.detail,item.color,item.accent,item.kind,item.name);
     const labelMat=new THREE.MeshBasicMaterial({map:texture,transparent:false});
     const label=new THREE.Mesh(new THREE.PlaneGeometry(w*.88,h*.76),labelMat);
     label.position.set(0,h*.48,d*.52+.012);g.add(label);
@@ -461,7 +467,9 @@ try {
     }
     npc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     npc.position.set(-5+index*3,0,8.8-index*.8);scene.add(npc);
-    return {group:npc,phase:index*2.4,originX:-5+index*3,legs:npc.children.filter(o=>o.geometry?.type==='CapsuleGeometry'&&o.position.y===.53)};
+    const limbs=npc.children.filter(o=>o.geometry?.type==='CapsuleGeometry');
+    return {group:npc,phase:index*2.4,originX:-5+index*3,
+      legs:limbs.filter(o=>o.position.y===.53),arms:limbs.filter(o=>o.position.y===1.12),head:headNpc};
   }
   shoppers.push(makeShopper(0),makeShopper(1),makeShopper(2));
 
@@ -483,25 +491,35 @@ try {
       player.position.y=Math.abs(Math.sin(walkTime))*.035;
       leftArm.rotation.x=Math.sin(walkTime)*.48;
       rightArm.rotation.x=-Math.sin(walkTime)*.48;
+      leftLeg.rotation.x=-Math.sin(walkTime)*.52;
+      rightLeg.rotation.x=Math.sin(walkTime)*.52;
+      playerHeadGroup.rotation.y=Math.sin(walkTime*.5)*.035;
     } else {
       player.position.y=THREE.MathUtils.lerp(player.position.y,0,.2);
       leftArm.rotation.x=THREE.MathUtils.lerp(leftArm.rotation.x,0,.2);
       rightArm.rotation.x=THREE.MathUtils.lerp(rightArm.rotation.x,0,.2);
+      leftLeg.rotation.x=THREE.MathUtils.lerp(leftLeg.rotation.x,0,.2);
+      rightLeg.rotation.x=THREE.MathUtils.lerp(rightLeg.rotation.x,0,.2);
+      playerHeadGroup.rotation.y=THREE.MathUtils.lerp(playerHeadGroup.rotation.y,0,.12);
     }
+    torso.scale.y=1+Math.sin(now*.0018)*.012;
     desiredCamera.copy(cameraOffset).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y).add(player.position);
     camera.position.lerp(desiredCamera,1-Math.pow(.001,dt));
     lookTarget.set(player.position.x,1.35+player.position.y,player.position.z);
     camera.lookAt(lookTarget);
-    cartGroup.position.set(player.position.x+Math.sin(player.rotation.y)*1.15,0,
+    const cartTarget=new THREE.Vector3(player.position.x+Math.sin(player.rotation.y)*1.15,0,
                            player.position.z+Math.cos(player.rotation.y)*1.15);
-    cartGroup.rotation.y=player.rotation.y;
+    cartGroup.position.lerp(cartTarget,1-Math.pow(.002,dt));
+    cartGroup.rotation.y=THREE.MathUtils.lerp(cartGroup.rotation.y,player.rotation.y,1-Math.pow(.002,dt));
     updateInteraction();
     shoppers.forEach((npc,i)=>{
-      npc.phase += dt*(i?0.55:0.42);
-      npc.group.position.x=npc.originX+Math.sin(npc.phase)*1.15;
-      npc.group.position.z=8.6+Math.cos(npc.phase*.8)*.35;
-      npc.group.rotation.y=Math.sin(npc.phase)*.25;
-      npc.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(npc.phase*3+j*Math.PI)*.22;});
+      npc.phase += dt*(i?0.72:0.58);
+      npc.group.position.x=npc.originX+Math.sin(npc.phase)*1.65;
+      npc.group.position.z=8.55+Math.cos(npc.phase*.72+i)*.62;
+      npc.group.rotation.y=Math.atan2(Math.cos(npc.phase)*1.65,-Math.sin(npc.phase*.72+i)*.45);
+      npc.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(npc.phase*4+j*Math.PI)*.38;});
+      npc.arms.forEach((arm,j)=>{arm.rotation.x=Math.sin(npc.phase*4+j*Math.PI+Math.PI)*.24;});
+      npc.head.rotation.y=Math.sin(npc.phase*.8)*.08;
     });
     renderer.render(scene,camera);
   }
