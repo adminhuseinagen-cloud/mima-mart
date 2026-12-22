@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#172b26" />
-  <title>MIMA MART — Tahap 5: Animasi & Interaksi</title>
+  <title>MIMA MART — Tahap 6: Ending Senyuman Mima</title>
   <link rel="stylesheet" href="./style.css" />
   <script type="importmap">
     {
@@ -23,7 +23,7 @@
         <div class="brand-mark">M</div>
         <div><strong>MIMA MART</strong><small>Belanja seperti biasa. Ketemu barang yang tidak biasa.</small></div>
       </div>
-      <div class="stage-pill">TAHAP 5 · ANIMASI & INTERAKSI</div>
+      <div class="stage-pill">TAHAP 6 · SENYUMAN MIMA</div>
     </header>
     <section class="welcome">
       <span class="eyebrow">SELAMAT DATANG</span>
@@ -54,6 +54,24 @@
     </div>
     <div class="toast" id="toast" aria-live="polite"></div>
   </main>
-  <script type="module" src="./main.js"></script>
+
+    <section class="ending-screen" id="endingScreen" aria-hidden="true">
+      <div class="ending-sparkles" aria-hidden="true">✦　♡　✧　♡　✦</div>
+      <div class="ending-card">
+        <div class="ending-kicker">✦ MISI BELANJA SELESAI ✦</div>
+        <div class="ending-icon" aria-hidden="true">💗</div>
+        <h2>SELAMAT, MIMA!</h2>
+        <p class="ending-subtitle">Semua belanjaan berhasil diamankan.</p>
+        <div class="ending-divider"><span>♥</span></div>
+        <p class="ending-message">Dari semua hal indah di dunia ini,<br><strong>senyuman Mima tetap jadi favorit Husein.</strong></p>
+        <p class="ending-note">Terima kasih sudah bermain di MIMA MART.</p>
+        <button id="endingButton" type="button">BUKA KEJUTAN ✨</button>
+        <p class="ending-signature" id="endingSignature" hidden>Catatan kecil: hari ini Mima boleh pulang membawa semua belanjaan… dan satu alasan untuk tersenyum. ❤️</p>
+      </div>
+      <div class="ending-confetti" aria-hidden="true">
+        <i>♥</i><i>✦</i><i>♥</i><i>✧</i><i>♥</i><i>✦</i><i>♥</i><i>✧</i>
+      </div>
+    </section>
+\n  <script type="module" src="./main.js"></script>
 </body>
 </html>

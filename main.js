@@ -382,6 +382,21 @@ try {
   const interactionText=document.querySelector('#interactionText');
   const actionButton=document.querySelector('#actionButton');
   const toast=document.querySelector('#toast');
+  const endingScreen=document.querySelector('#endingScreen');
+  const endingButton=document.querySelector('#endingButton');
+  const endingSignature=document.querySelector('#endingSignature');
+  function showEnding(){
+    endingScreen.classList.add('visible');
+    endingScreen.setAttribute('aria-hidden','false');
+    endingButton.focus();
+  }
+  endingButton.addEventListener('click',()=>{
+    endingSignature.hidden=false;
+    endingButton.textContent='SENYUMAN MIMA ❤️';
+    endingButton.disabled=true;
+    endingButton.classList.add('opened');
+  });
+
   let nearby=null, toastTimer=null, checkoutDone=false;
 
   function rupiah(n){return 'Rp'+n.toLocaleString('id-ID');}
@@ -422,7 +437,7 @@ try {
       const total=cart.reduce((sum,p)=>sum+p.price,0);
       notify('Pembayaran berhasil! Total '+rupiah(total)+'. Terima kasih, Mima! ❤️');
       cart.length=0; refreshCart(); checkoutDone=true;
-      status.textContent='MIMA · BELANJA SELESAI';
+      status.textContent='MIMA · BELANJA SELESAI';\n      showEnding();
     }
     updateInteraction();
   }
