@@ -437,7 +437,8 @@ try {
       const total=cart.reduce((sum,p)=>sum+p.price,0);
       notify('Pembayaran berhasil! Total '+rupiah(total)+'. Terima kasih, Mima! ❤️');
       cart.length=0; refreshCart(); checkoutDone=true;
-      status.textContent='MIMA · BELANJA SELESAI';\n      showEnding();
+      status.textContent='MIMA · BELANJA SELESAI';
+      showEnding();
     }
     updateInteraction();
   }
