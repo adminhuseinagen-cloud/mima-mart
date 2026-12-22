@@ -5,3 +5,16 @@
 .touch-pad div{display:flex;gap:6px}
 .touch-pad button{width:48px;height:48px;border:1px solid #ffffff65;border-radius:14px;background:#15382fdb;color:white;font-size:20px;box-shadow:0 4px 14px #0004;touch-action:none}
 @media (pointer:coarse),(max-width:700px){.touch-pad{display:flex}.player-tag{left:auto;right:14px;bottom:108px}.game-help{display:none}.welcome{top:22%;max-width:300px}.welcome h1{font-size:clamp(32px,9vw,52px)}}
+
+.shop-panel{position:absolute;top:82px;right:22px;width:min(270px,calc(100vw - 44px));padding:13px 15px;border:1px solid #ffffff45;border-radius:15px;background:#10251fe8;color:#f5f4e9;box-shadow:0 8px 28px #0003;pointer-events:none}
+.shop-panel-head{display:flex;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.5px;color:#f3d69a}
+.shop-panel-head span{color:#d4ded7;font-weight:500}
+.cart-items{font-size:11px;line-height:1.7;color:#e4ebe5;margin:9px 0;max-height:110px;overflow:auto}
+.shop-total{display:flex;justify-content:space-between;border-top:1px solid #ffffff30;padding-top:8px;font-size:12px}
+.shop-total strong{color:#f3d69a}
+.interaction{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:15px;background:#10251ff2;border:1px solid #f0c36e99;box-shadow:0 8px 24px #0005;color:#fff;font-size:12px;max-width:calc(100vw - 24px);z-index:5}
+.interaction[hidden]{display:none}
+.interaction button{border:0;border-radius:10px;padding:11px 14px;background:#e9b95f;color:#172b26;font-weight:900;font-size:11px;white-space:nowrap}
+.toast{position:absolute;left:50%;top:72px;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:#173d35ed;border:1px solid #f0c36e;color:#f8e8bd;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:8;text-align:center;max-width:90vw}
+.toast.show{opacity:1}
+@media(max-width:700px){.shop-panel{top:75px;right:10px;width:190px;padding:10px}.shop-panel-head{font-size:9px}.cart-items{font-size:10px;max-height:82px}.interaction{bottom:18px;gap:8px;font-size:10px}.interaction button{padding:10px;font-size:10px}.toast{top:125px}}

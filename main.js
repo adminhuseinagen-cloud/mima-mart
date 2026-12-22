@@ -232,7 +232,128 @@ try {
   let last=performance.now(), walkTime=0;
   const cameraOffset=new THREE.Vector3(0,2.65,5.4);
   const lookTarget=new THREE.Vector3();
+
   const desiredCamera=new THREE.Vector3();
+
+  // Stage 3: collectible products, cart, checkout and friendly NPCs.
+  const cart = [];
+  const catalog = [
+    {name:'Biskuit Senyum',price:8500,color:'#e5b84f',x:-10.0,z:5.5},
+    {name:'Susu Mima',price:12000,color:'#6ca6c5',x:-6.0,z:4.5},
+    {name:'Mi Instan Bahagia',price:3500,color:'#d96e50',x:-2.5,z:5.3},
+    {name:'Cokelat Mood Booster',price:15000,color:'#8a5b46',x:3.0,z:5.2},
+    {name:'Jus Anti Manyun',price:9500,color:'#77a66c',x:6.2,z:3.8}
+  ];
+  const productObjects = [];
+  const productMaterials = catalog.map(item => mat(item.color,.55));
+  catalog.forEach((item,index)=>{
+    const group=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.BoxGeometry(.48,.62,.38),productMaterials[index]);
+    body.position.y=.42; body.castShadow=true; group.add(body);
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.09,12),gold);
+    cap.position.set(0,.78,0); group.add(cap);
+    group.position.set(item.x,.04,item.z);
+    scene.add(group);
+    productObjects.push({group,item,taken:false});
+  });
+
+  // A small push-cart that follows Mima.
+  const cartGroup=new THREE.Group();
+  const cartMetal=mat('#9aa7a2',.38,.55);
+  const cartBasket=new THREE.Mesh(new THREE.BoxGeometry(1.05,.68,.8),cartMetal);
+  cartBasket.position.y=1.05; cartBasket.castShadow=true; cartGroup.add(cartBasket);
+  const cartBase=new THREE.Mesh(new THREE.BoxGeometry(1.12,.1,.86),darkGreen);
+  cartBase.position.y=.68; cartGroup.add(cartBase);
+  for(const dx of [-.43,.43]) for(const dz of [-.32,.32]){
+    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.08,14),mat('#252a28'));
+    wheel.rotation.z=Math.PI/2; wheel.position.set(dx,.52,dz); cartGroup.add(wheel);
+  }
+  const handle=new THREE.Mesh(new THREE.BoxGeometry(1.0,.08,.08),gold);
+  handle.position.set(0,1.43,.48); cartGroup.add(handle);
+  scene.add(cartGroup);
+
+  const cartCount=document.querySelector('#cartCount');
+  const cartItems=document.querySelector('#cartItems');
+  const cartTotal=document.querySelector('#cartTotal');
+  const interaction=document.querySelector('#interaction');
+  const interactionText=document.querySelector('#interactionText');
+  const actionButton=document.querySelector('#actionButton');
+  const toast=document.querySelector('#toast');
+  let nearby=null, toastTimer=null, checkoutDone=false;
+
+  function rupiah(n){return 'Rp'+n.toLocaleString('id-ID');}
+  function refreshCart(){
+    cartCount.textContent=cart.length+' barang';
+    cartItems.innerHTML=cart.length?cart.map(p=>`<div>• ${p.name} — ${rupiah(p.price)}</div>`).join(''):'Keranjang masih kosong.';
+    cartTotal.textContent=rupiah(cart.reduce((sum,p)=>sum+p.price,0));
+  }
+  function notify(message){
+    toast.textContent=message; toast.classList.add('show');
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2200);
+  }
+  function distanceTo(x,z){return Math.hypot(player.position.x-x,player.position.z-z);}
+  function findNearby(){
+    let best=null, bestDistance=2.0;
+    for(const obj of productObjects){
+      if(obj.taken) continue;
+      const d=distanceTo(obj.item.x,obj.item.z);
+      if(d<bestDistance){bestDistance=d;best={type:'product',object:obj};}
+    }
+    // Checkout interaction point, in front of the counter.
+    const checkoutDistance=distanceTo(7.2,7.2);
+    if(checkoutDistance<2.5 && checkoutDistance<bestDistance+0.35){
+      best={type:'checkout'}; bestDistance=checkoutDistance;
+    }
+    return best;
+  }
+  function interact(){
+    if(!nearby) return;
+    if(nearby.type==='product'){
+      const obj=nearby.object;
+      if(obj.taken) return;
+      obj.taken=true; scene.remove(obj.group); cart.push(obj.item); refreshCart();
+      notify(obj.item.name+' masuk keranjang!');
+      nearby=null;
+    } else if(nearby.type==='checkout'){
+      if(!cart.length){notify('Keranjang masih kosong. Ambil barang dulu, Mima!');return;}
+      const total=cart.reduce((sum,p)=>sum+p.price,0);
+      notify('Pembayaran berhasil! Total '+rupiah(total)+'. Terima kasih, Mima! ❤️');
+      cart.length=0; refreshCart(); checkoutDone=true;
+      status.textContent='MIMA · BELANJA SELESAI';
+    }
+    updateInteraction();
+  }
+  function updateInteraction(){
+    nearby=findNearby();
+    if(!nearby){interaction.hidden=true;return;}
+    interaction.hidden=false;
+    if(nearby.type==='product'){
+      interactionText.textContent=nearby.object.item.name+' · '+rupiah(nearby.object.item.price);
+      actionButton.textContent='AMBIL · E';
+    } else {
+      interactionText.textContent=cart.length?'Bayar belanjaan di kasir':'Kasir MIMA MART';
+      actionButton.textContent='BAYAR · E';
+    }
+  }
+  actionButton.addEventListener('click',interact);
+  addEventListener('keydown',e=>{
+    if(e.key.toLowerCase()==='e' && !e.repeat){e.preventDefault();interact();}
+  });
+
+  // Two simple animated shoppers wandering in the open entrance area.
+  const shoppers=[];
+  for(let i=0;i<2;i++){
+    const npc=new THREE.Group();
+    const shirt=mat(i?'#6f8eae':'#d18b62');
+    const body=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.55,4,8),shirt);
+    body.position.y=1.1; npc.add(body);
+    const faceNpc=new THREE.Mesh(new THREE.SphereGeometry(.22,14,12),skin);
+    faceNpc.position.y=1.72; npc.add(faceNpc);
+    const hairNpc=new THREE.Mesh(new THREE.SphereGeometry(.23,14,10),hair);
+    hairNpc.position.set(0,1.78,-.025); npc.add(hairNpc);
+    npc.position.set(-5+i*3,0,8.8-i*.8); scene.add(npc);
+    shoppers.push({group:npc,phase:i*2.4,originX:-5+i*3});
+  }
 
   loading.style.display='none';
   function animate(now=performance.now()) {
@@ -261,6 +382,16 @@ try {
     camera.position.lerp(desiredCamera,1-Math.pow(.001,dt));
     lookTarget.set(player.position.x,1.35+player.position.y,player.position.z);
     camera.lookAt(lookTarget);
+    cartGroup.position.set(player.position.x+Math.sin(player.rotation.y)*1.15,0,
+                           player.position.z+Math.cos(player.rotation.y)*1.15);
+    cartGroup.rotation.y=player.rotation.y;
+    updateInteraction();
+    shoppers.forEach((npc,i)=>{
+      npc.phase += dt*(i?0.55:0.42);
+      npc.group.position.x=npc.originX+Math.sin(npc.phase)*1.15;
+      npc.group.position.z=8.6+Math.cos(npc.phase*.8)*.35;
+      npc.group.rotation.y=Math.sin(npc.phase)*.25;
+    });
     renderer.render(scene,camera);
   }
   animate();
