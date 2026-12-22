@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const canvas = document.querySelector('#scene');
 const loading = document.querySelector('#loading');
@@ -10,8 +9,8 @@ try {
   scene.background = new THREE.Color('#b9c9c2');
   scene.fog = new THREE.Fog('#b9c9c2', 22, 52);
 
-  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 100);
-  camera.position.set(12, 10, 17);
+  const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 100);
+  camera.position.set(0, 5, 13);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
@@ -158,21 +157,110 @@ try {
     cylinder(.22,.22,.5,productMats[i],-12+i*.5,1.3,3.2);
   }
 
-  // Camera controls (preview only; player-follow camera arrives in Stage 2)
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0,1.6,0);
-  controls.enableDamping=true;
-  controls.dampingFactor=.06;
-  controls.maxPolarAngle=Math.PI*.49;
-  controls.minDistance=9;
-  controls.maxDistance=34;
-  controls.autoRotate=true;
-  controls.autoRotateSpeed=.35;
+
+  // Player avatar: generic stylized-realistic female character built from 3D meshes.
+  const player = new THREE.Group();
+  scene.add(player);
+  player.position.set(0, 0, 8.2);
+  const skin = mat('#d9a47f', .9);
+  const hair = mat('#33251f', .9);
+  const outfit = mat('#b66c83', .78);
+  const pants = mat('#394b58', .9);
+  const shoes = mat('#eee7dc', .75);
+  const face = new THREE.Group();
+  function part(geometry, material, x,y,z, parent=player) {
+    const m = new THREE.Mesh(geometry, material);
+    m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
+  }
+  // torso, waist and legs
+  part(new THREE.CapsuleGeometry(.34,.62,5,10), outfit, 0,1.43,0);
+  part(new THREE.SphereGeometry(.3,16,12), skin, 0,1.93,0);
+  part(new THREE.CapsuleGeometry(.17,.58,4,8), pants, -.17,.65,0);
+  part(new THREE.CapsuleGeometry(.17,.58,4,8), pants, .17,.65,0);
+  part(new THREE.BoxGeometry(.27,.13,.42), shoes, -.17,.12,.08);
+  part(new THREE.BoxGeometry(.27,.13,.42), shoes, .17,.12,.08);
+  // arms
+  const leftArm=part(new THREE.CapsuleGeometry(.105,.55,4,8), outfit, -.43,1.42,0);
+  const rightArm=part(new THREE.CapsuleGeometry(.105,.55,4,8), outfit, .43,1.42,0);
+  leftArm.rotation.z=-.13; rightArm.rotation.z=.13;
+  // neck, head, hair and simple face details
+  part(new THREE.CylinderGeometry(.105,.12,.2,12), skin, 0,2.08,0);
+  const head=part(new THREE.SphereGeometry(.29,20,16), skin, 0,2.38,0);
+  const hairCap=part(new THREE.SphereGeometry(.305,20,14,0,Math.PI*2,0,Math.PI*.65), hair, 0,2.43,-.035);
+  part(new THREE.SphereGeometry(.12,14,10), hair, 0,2.22,-.19);
+  // ears
+  part(new THREE.SphereGeometry(.055,10,8), skin, -.29,2.36,0);
+  part(new THREE.SphereGeometry(.055,10,8), skin, .29,2.36,0);
+  // small hair side locks
+  part(new THREE.CapsuleGeometry(.07,.35,4,8), hair, -.25,2.22,-.02);
+  part(new THREE.CapsuleGeometry(.07,.35,4,8), hair, .25,2.22,-.02);
+
+  // Invisible collision bounds around major shelf runs, walls and checkout.
+  const blockers = [
+    {x:0,z:-6.7,hx:14.5,hz:.78}, {x:0,z:-1.2,hx:14.5,hz:.78},
+    {x:-14.65,z:0,hx:.45,hz:11.5}, {x:14.65,z:0,hx:.45,hz:11.5},
+    {x:0,z:-11.75,hx:14.5,hz:.4}, {x:10.4,z:7.5,hx:2.9,hz:1.0},
+    {x:-11,z:3.2,hx:1.9,hz:1.0}
+  ];
+  const playerRadius=.42;
+  function blocked(x,z) {
+    if(x < -13.9 || x > 13.9 || z < -11.1 || z > 10.9) return true;
+    return blockers.some(b => Math.abs(x-b.x) < b.hx+playerRadius && Math.abs(z-b.z) < b.hz+playerRadius);
+  }
+
+  // Input: keyboard plus on-screen touch pad.
+  const keys = new Set();
+  addEventListener('keydown', e => {
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+    keys.add(e.key.toLowerCase());
+  });
+  addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => keys.clear());
+  const touchState={forward:false,back:false,left:false,right:false};
+  document.querySelectorAll('[data-move]').forEach(btn=>{
+    const key=btn.dataset.move;
+    const down=e=>{e.preventDefault();touchState[key]=true;};
+    const up=e=>{e.preventDefault();touchState[key]=false;};
+    btn.addEventListener('pointerdown',down);
+    btn.addEventListener('pointerup',up);
+    btn.addEventListener('pointercancel',up);
+    btn.addEventListener('pointerleave',up);
+  });
+  const status=document.querySelector('#status');
+  const help=document.querySelector('#help');
+  const speed=4.1;
+  let last=performance.now(), walkTime=0;
+  const cameraOffset=new THREE.Vector3(0,2.65,5.4);
+  const lookTarget=new THREE.Vector3();
+  const desiredCamera=new THREE.Vector3();
 
   loading.style.display='none';
-  function animate() {
+  function animate(now=performance.now()) {
     requestAnimationFrame(animate);
-    controls.update();
+    const dt=Math.min((now-last)/1000,.04); last=now;
+    let forward=(keys.has('w')||keys.has('arrowup')||touchState.forward?1:0)-(keys.has('s')||keys.has('arrowdown')||touchState.back?1:0);
+    let turn=(keys.has('a')||keys.has('arrowleft')||touchState.left?1:0)-(keys.has('d')||keys.has('arrowright')||touchState.right?1:0);
+    // A/D rotate the character; W/S move in the direction she faces.
+    player.rotation.y += turn*2.2*dt;
+    const moving=Math.abs(forward)>.01;
+    if(moving) {
+      const nx=player.position.x-Math.sin(player.rotation.y)*forward*speed*dt;
+      const nz=player.position.z-Math.cos(player.rotation.y)*forward*speed*dt;
+      if(!blocked(nx,player.position.z)) player.position.x=nx;
+      if(!blocked(player.position.x,nz)) player.position.z=nz;
+      walkTime+=dt*10;
+      player.position.y=Math.abs(Math.sin(walkTime))*.035;
+      leftArm.rotation.x=Math.sin(walkTime)*.48;
+      rightArm.rotation.x=-Math.sin(walkTime)*.48;
+    } else {
+      player.position.y=THREE.MathUtils.lerp(player.position.y,0,.2);
+      leftArm.rotation.x=THREE.MathUtils.lerp(leftArm.rotation.x,0,.2);
+      rightArm.rotation.x=THREE.MathUtils.lerp(rightArm.rotation.x,0,.2);
+    }
+    desiredCamera.copy(cameraOffset).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y).add(player.position);
+    camera.position.lerp(desiredCamera,1-Math.pow(.001,dt));
+    lookTarget.set(player.position.x,1.35+player.position.y,player.position.z);
+    camera.lookAt(lookTarget);
     renderer.render(scene,camera);
   }
   animate();
@@ -180,7 +268,7 @@ try {
   addEventListener('resize',()=>{
     camera.aspect=innerWidth/innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
     renderer.setSize(innerWidth,innerHeight);
   });
 } catch (err) {
