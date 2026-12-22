@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#172b26" />
+  <title>MIMA MART — Tahap 1</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game">
+    <canvas id="scene" aria-label="Tampilan 3D MIMA MART"></canvas>
+    <header class="hud">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <div><strong>MIMA MART</strong><small>Belanja seperti biasa. Ketemu barang yang tidak biasa.</small></div>
+      </div>
+      <div class="stage-pill">TAHAP 1 · LINGKUNGAN</div>
+    </header>
+    <section class="welcome">
+      <span class="eyebrow">SELAMAT DATANG</span>
+      <h1>Selamat datang di<br><em>MIMA MART!</em></h1>
+      <p>Supermarket yang kelihatannya normal. Sepertinya.</p>
+      <div class="hint"><span class="dot"></span> Lingkungan 3D sedang dipersiapkan untuk petualangan Mima.</div>
+    </section>
+    <div class="bottom-bar">
+      <span>PREVIEW LINGKUNGAN 3D</span>
+      <span class="controls">Geser mouse untuk memutar tampilan · Scroll untuk zoom</span>
+    </div>
+    <div id="loading" class="loading">Menyiapkan supermarket...</div>
+    <div id="error" class="error" hidden>Scene 3D tidak dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
